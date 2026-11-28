@@ -22,7 +22,7 @@ export default {
     try {
       await msg.react('🕒');
 
-      const api = `https://api.siputzx.my.id/api/d/tiktok?url=${encodeURIComponent(args[0])}`;
+      const api = `https://api.stellarwa.xyz/dl/tiktok?url=${encodeURIComponent(args[0])}&key=proyectsV2`;
 
       const res = await fetch(api);
 
@@ -30,16 +30,26 @@ export default {
 
       const json = await res.json();
 
-      if (!json.status || !json.data?.success) {
+      if (!json.status || !json.data) {
         throw new Error('Respuesta inválida de la API');
       }
 
       const r = json.data;
 
       const caption = `
-*👤 Autor:* ${r.author || 'Desconocido'}
-*📛 Usuario:* ${r.username || '-'}
-*📝 Título:* ${r.description || 'Sin título'}
+*☁️ TIKTOK DOWNLOADER*
+
+*👤 Autor:* ${r.author?.nickname || 'Desconocido'}
+*📛 Usuario:* @${r.author?.unique_id || 'Desconocido'}
+*📝 Título:* ${r.title || 'Sin título'}
+*⏱️ Duración:* ${r.duration || 'Desconocida'}
+*🌎 Región:* ${r.region || 'Desconocida'}
+
+*📊 Estadísticas*
+*👁️ Reproducciones:* ${Number(r.stats?.plays || 0).toLocaleString('es-CO')}
+*❤️ Likes:* ${Number(r.stats?.likes || 0).toLocaleString('es-CO')}
+*💬 Comentarios:* ${Number(r.stats?.comments || 0).toLocaleString('es-CO')}
+*🔄 Compartidos:* ${Number(r.stats?.shares || 0).toLocaleString('es-CO')}
 
 📥 *Descargado por KanBot*
 `.trim();
@@ -50,12 +60,7 @@ export default {
       // 🎥 VIDEO
       //=========================
       if (r.type === 'video') {
-        const video =
-          r.video?.hd?.url ||
-          r.video?.sd?.url ||
-          r.video?.watermark?.url ||
-          r.video?.hd?.source ||
-          r.video?.sd?.source;
+        const video = typeof r.dl === 'string' ? r.dl : null;
 
         if (!video) {
           throw new Error('No se encontró el video');
@@ -65,27 +70,11 @@ export default {
           msg.chat,
           {
             video: { url: video },
+            mimetype: 'video/mp4',
             caption
           },
           { quoted: msg }
         );
-
-        // Audio del TikTok
-        if (r.music?.url) {
-          try {
-            await sock.sendMessage(
-              msg.chat,
-              {
-                audio: { url: r.music.url },
-                mimetype: 'audio/mpeg',
-                ptt: false
-              },
-              { quoted: msg }
-            );
-          } catch (e) {
-            console.error('Error enviando audio:', e.message);
-          }
-        }
 
         await msg.react('✅');
         return;
@@ -94,11 +83,12 @@ export default {
       //=========================
       // 🖼️ IMÁGENES / SLIDES
       //=========================
-      if ((r.type === 'slide' || r.type === 'image') && Array.isArray(r.images)) {
-
-        const images = r.images
-          .map(img => typeof img === 'string' ? img : img?.url)
-          .filter(Boolean);
+      if (r.type === 'image') {
+        const images = Array.isArray(r.dl)
+          ? r.dl.filter(img => typeof img === 'string' && img.startsWith('http'))
+          : typeof r.dl === 'string'
+            ? [r.dl]
+            : [];
 
         if (!images.length) {
           throw new Error('No se encontraron imágenes');
@@ -115,28 +105,11 @@ export default {
           );
         }
 
-        // Audio del TikTok de imágenes
-        if (r.music?.url) {
-          try {
-            await sock.sendMessage(
-              msg.chat,
-              {
-                audio: { url: r.music.url },
-                mimetype: 'audio/mpeg',
-                ptt: false
-              },
-              { quoted: msg }
-            );
-          } catch (e) {
-            console.error('Error enviando audio:', e.message);
-          }
-        }
-
         await msg.react('✅');
         return;
       }
 
-      throw new Error('Formato de TikTok no soportado.');
+      throw new Error('Formato de TikTok no soportado');
 
     } catch (e) {
       console.error('TikTok Error:', e.message);

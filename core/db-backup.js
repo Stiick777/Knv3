@@ -16,6 +16,8 @@ const TELEGRAM_TOKEN = process.env.KANBOT_BACKUP_TELEGRAM_TOKEN;
 const TELEGRAM_CHAT_ID = process.env.KANBOT_BACKUP_TELEGRAM_CHAT_ID;
 
 const BACKUP_INTERVAL = 6 * 60 * 60 * 1000;
+const RETRY_INTERVAL = 15 * 60 * 1000;
+
 const MAX_BACKUPS = 10;
 const MAX_FILE_SIZE = 49 * 1024 * 1024;
 
@@ -150,6 +152,7 @@ async function sendBackupToTelegram(filePath, fileName) {
   const form = new FormData();
 
   form.append('chat_id', TELEGRAM_CHAT_ID);
+
   form.append(
     'document',
     new Blob([buffer], {
@@ -204,7 +207,6 @@ async function cleanOldBackups(history) {
         error.message
       );
 
-      // Si no se pudo eliminar, no seguimos borrando.
       break;
     }
   }
@@ -242,23 +244,23 @@ export async function backupDatabase() {
 
     console.log('[DB BACKUP] Enviando copia a Telegram...');
 
-    // Primero se envía la nueva copia.
     const uploaded = await sendBackupToTelegram(
       localPath,
       fileName
     );
 
-    // Solo después de confirmar el envío se registra.
     const history = getHistory();
 
     history.push(uploaded);
     saveHistory(history);
 
-    // Ahora se eliminan las versiones que excedan el límite.
     await cleanOldBackups(history);
 
     const config = getConfig();
+
+    // Guardar únicamente después de confirmar el envío.
     config.lastBackupAt = new Date().toISOString();
+
     saveConfig(config);
 
     console.log(
@@ -286,23 +288,94 @@ export async function backupDatabase() {
   }
 }
 
-function startTimer() {
+// =====================================================
+// PROGRAMACIÓN AUTOMÁTICA
+// =====================================================
+
+function clearBackupTimer() {
   if (backupTimer) {
-    clearInterval(backupTimer);
+    clearTimeout(backupTimer);
     backupTimer = null;
   }
+}
 
-  backupTimer = setInterval(() => {
-    backupDatabase().catch(error => {
-      console.error(
-        '[DB BACKUP] Falló la copia automática:',
-        error.message
+function scheduleNextBackup(delay = null) {
+  clearBackupTimer();
+
+  const config = getConfig();
+
+  if (!config.enabled) return;
+
+  let remaining = delay;
+
+  if (remaining === null) {
+    const lastBackup = config.lastBackupAt
+      ? new Date(config.lastBackupAt).getTime()
+      : NaN;
+
+    if (!Number.isFinite(lastBackup)) {
+      // Si todavía no existe una copia, hacerla inmediatamente.
+      remaining = 0;
+    } else {
+      const nextBackup = lastBackup + BACKUP_INTERVAL;
+
+      remaining = Math.max(
+        0,
+        nextBackup - Date.now()
       );
-    });
-  }, BACKUP_INTERVAL);
+    }
+  }
+
+  const nextDate = new Date(Date.now() + remaining);
+
+  console.log(
+    `[DB BACKUP] Próxima copia: ${nextDate.toLocaleString('es-CO')}`
+  );
+
+  backupTimer = setTimeout(
+    runScheduledBackup,
+    remaining
+  );
 
   backupTimer.unref?.();
 }
+
+async function runScheduledBackup() {
+  backupTimer = null;
+
+  const config = getConfig();
+
+  if (!config.enabled) return;
+
+  try {
+    console.log('[DB BACKUP] Ejecutando copia automática...');
+
+    await backupDatabase();
+
+    // Cuenta las siguientes 6 horas desde la última copia exitosa.
+    scheduleNextBackup();
+
+  } catch (error) {
+    console.error(
+      '[DB BACKUP] Falló la copia automática:',
+      error.message
+    );
+
+    const currentConfig = getConfig();
+
+    if (currentConfig.enabled) {
+      console.log(
+        '[DB BACKUP] Se volverá a intentar en 15 minutos.'
+      );
+
+      scheduleNextBackup(RETRY_INTERVAL);
+    }
+  }
+}
+
+// =====================================================
+// ACTIVAR / DESACTIVAR
+// =====================================================
 
 export async function setBackupEnabled(enabled) {
   const config = getConfig();
@@ -314,11 +387,15 @@ export async function setBackupEnabled(enabled) {
     saveConfig(config);
 
     if (!backupTimer) {
-      // La primera copia se genera inmediatamente.
       try {
+        // Primera copia inmediata al activar.
         await backupDatabase();
-      } finally {
-        startTimer();
+
+        scheduleNextBackup();
+
+      } catch (error) {
+        scheduleNextBackup(RETRY_INTERVAL);
+        throw error;
       }
     }
 
@@ -331,10 +408,9 @@ export async function setBackupEnabled(enabled) {
   config.enabled = false;
   saveConfig(config);
 
-  if (backupTimer) {
-    clearInterval(backupTimer);
-    backupTimer = null;
-  }
+  clearBackupTimer();
+
+  console.log('[DB BACKUP] Respaldos automáticos desactivados.');
 
   return {
     enabled: false,
@@ -342,25 +418,60 @@ export async function setBackupEnabled(enabled) {
   };
 }
 
+// =====================================================
+// COPIA MANUAL
+// =====================================================
+
 export async function backupNow() {
-  return backupDatabase();
+  const result = await backupDatabase();
+
+  const config = getConfig();
+
+  // Si el sistema está activo, actualizar la próxima fecha.
+  if (config.enabled) {
+    scheduleNextBackup();
+  }
+
+  return result;
 }
+
+// =====================================================
+// ESTADO
+// =====================================================
 
 export function getBackupStatus() {
   const config = getConfig();
   const history = getHistory();
 
+  const lastBackup = config.lastBackupAt
+    ? new Date(config.lastBackupAt).getTime()
+    : NaN;
+
+  const nextBackupAt = config.enabled
+    ? new Date(
+        Number.isFinite(lastBackup)
+          ? lastBackup + BACKUP_INTERVAL
+          : Date.now()
+      ).toISOString()
+    : null;
+
   return {
     enabled: Boolean(config.enabled),
     lastBackupAt: config.lastBackupAt,
+    nextBackupAt,
     total: history.length,
     max: MAX_BACKUPS,
     backups: history
   };
 }
 
+// =====================================================
+// INICIO DEL SISTEMA
+// =====================================================
+
 export function startAutoBackup() {
   if (initialized) return;
+
   initialized = true;
 
   const config = getConfig();
@@ -374,11 +485,12 @@ export function startAutoBackup() {
     validateTelegramConfig();
 
     console.log(
-      '[DB BACKUP] Sistema activo. Próxima copia en 6 horas.'
+      '[DB BACKUP] Sistema automático activado.'
     );
 
-    // Al reiniciar el proceso se mantiene la programación.
-    startTimer();
+    // Calcula el tiempo restante usando la última copia exitosa.
+    // Si ya venció, ejecuta una copia al iniciar.
+    scheduleNextBackup();
 
   } catch (error) {
     console.error(

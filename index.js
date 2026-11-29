@@ -336,6 +336,7 @@ cleanCache();
 
 (async () => {
   await initDB();
+  startAutoBackup();
   await cmdsLoader();
   await startBot();
   await loadBots();

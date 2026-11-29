@@ -439,6 +439,7 @@ export async function backupNow() {
 // ESTADO
 // =====================================================
 
+
 export function getBackupStatus() {
   const config = getConfig();
   const history = getHistory();
@@ -447,13 +448,15 @@ export function getBackupStatus() {
     ? new Date(config.lastBackupAt).getTime()
     : NaN;
 
-  const nextBackupAt = config.enabled
-    ? new Date(
-        Number.isFinite(lastBackup)
-          ? lastBackup + BACKUP_INTERVAL
-          : Date.now()
-      ).toISOString()
-    : null;
+  let nextBackupAt = null;
+
+  if (config.enabled) {
+    const nextTime = Number.isFinite(lastBackup)
+      ? lastBackup + BACKUP_INTERVAL
+      : Date.now();
+
+    nextBackupAt = new Date(nextTime).toISOString();
+  }
 
   return {
     enabled: Boolean(config.enabled),
@@ -464,6 +467,8 @@ export function getBackupStatus() {
     backups: history
   };
 }
+
+
 
 // =====================================================
 // INICIO DEL SISTEMA

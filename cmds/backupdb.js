@@ -6,7 +6,9 @@ import {
 } from '../core/db-backup.js';
 
 function normalizeJid(jid) {
-  return String(jid || '').trim().split(':')[0];
+  return String(jid || '')
+    .trim()
+    .replace(/:\d+(?=@)/, '');
 }
 
 function isBackupOwner(sender) {
@@ -16,6 +18,69 @@ function isBackupOwner(sender) {
     .filter(Boolean);
 
   return owners.includes(normalizeJid(sender));
+}
+
+function formatDate(date) {
+  if (!date) return 'No disponible';
+
+  const parsed = new Date(date);
+
+  if (Number.isNaN(parsed.getTime())) {
+    return 'No disponible';
+  }
+
+  return parsed.toLocaleString('es-CO', {
+    dateStyle: 'short',
+    timeStyle: 'medium'
+  });
+}
+
+function formatRemaining(date) {
+  if (!date) return 'No programada';
+
+  const difference = new Date(date).getTime() - Date.now();
+
+  if (!Number.isFinite(difference)) {
+    return 'No disponible';
+  }
+
+  if (difference <= 0) {
+    return 'Pendiente de ejecución';
+  }
+
+  const hours = Math.floor(difference / 3600000);
+  const minutes = Math.floor((difference % 3600000) / 60000);
+  const seconds = Math.floor((difference % 60000) / 1000);
+
+  return `${hours} h ${minutes} min ${seconds} seg`;
+}
+
+function getStatusMessage(status) {
+  const lastBackup = formatDate(status.lastBackupAt);
+
+  const nextBackup = status.enabled
+    ? formatDate(status.nextBackupAt)
+    : 'Sistema desactivado';
+
+  const remaining = status.enabled
+    ? formatRemaining(status.nextBackupAt)
+    : 'No programada';
+
+  return (
+    `🗄️ *SISTEMA DE RESPALDOS KANBOT*\n\n` +
+    `📡 Estado: ${status.enabled ? '✅ Activado' : '⛔ Desactivado'}\n` +
+    `☁️ Almacenamiento: Telegram\n` +
+    `⏱️ Frecuencia: Cada 6 horas\n` +
+    `📦 Versiones guardadas: ${status.total}/${status.max}\n\n` +
+    `🕒 *Última copia:*\n${lastBackup}\n\n` +
+    `⏰ *Próxima copia:*\n${nextBackup}\n\n` +
+    `⌛ *Tiempo restante:*\n${remaining}\n\n` +
+    `*COMANDOS*\n` +
+    `• .backupdb on\n` +
+    `• .backupdb off\n` +
+    `• .backupdb now\n` +
+    `• .backupdb`
+  );
 }
 
 export default {
@@ -41,7 +106,7 @@ export default {
         if (status.enabled) {
           return msg.reply(
             '✅ El sistema de respaldos ya está activado.\n\n' +
-            'Se enviará una copia cada 6 horas.'
+            getStatusMessage(status)
           );
         }
 
@@ -49,7 +114,7 @@ export default {
           '🕓 Activando el sistema de copias de seguridad...'
         );
 
-        const result = await setBackupEnabled(true);
+        await setBackupEnabled(true);
 
         return msg.reply(
           '✅ *RESPALDOS ACTIVADOS*\n\n' +
@@ -57,7 +122,7 @@ export default {
           '⏱️ Frecuencia: Cada 6 horas\n' +
           '📦 Versiones máximas: 10\n' +
           '🗄️ Copia inicial: Enviada correctamente\n\n' +
-          'Las siguientes copias se enviarán automáticamente.'
+          getStatusMessage(getBackupStatus())
         );
       }
 
@@ -82,28 +147,14 @@ export default {
           '✅ *COPIA DE SEGURIDAD COMPLETADA*\n\n' +
           `📁 Archivo: ${result.name}\n` +
           `💾 Tamaño: ${(result.size / 1024).toFixed(2)} KB\n` +
-          '☁️ Enviada a Telegram correctamente.'
+          '☁️ Enviada a Telegram correctamente.\n\n' +
+          getStatusMessage(getBackupStatus())
         );
       }
 
       if (!action) {
-        const status = getBackupStatus();
-
-        const lastBackup = status.lastBackupAt
-          ? new Date(status.lastBackupAt).toLocaleString('es-CO')
-          : 'Todavía no hay copias';
-
         return msg.reply(
-          `🗄️ *SISTEMA DE RESPALDOS KANBOT*\n\n` +
-          `📡 Estado: ${status.enabled ? '✅ Activado' : '⛔ Desactivado'}\n` +
-          `⏱️ Frecuencia: Cada 6 horas\n` +
-          `📦 Versiones guardadas: ${status.total}/${status.max}\n` +
-          `🕒 Última copia: ${lastBackup}\n\n` +
-          `*COMANDOS*\n` +
-          `• .backupdb on\n` +
-          `• .backupdb off\n` +
-          `• .backupdb now\n` +
-          `• .backupdb`
+          getStatusMessage(getBackupStatus())
         );
       }
 

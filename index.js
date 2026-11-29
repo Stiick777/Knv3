@@ -1,5 +1,6 @@
 import "./settings.js";
 import 'dotenv/config';
+import { startAutoBackup } from './core/db-backup.js';
 import main from '#main';
 import events from '#events';
 import makeWASocket, { Browsers, makeCacheableSignalKeyStore, useMultiFileAuthState, fetchLatestBaileysVersion, jidDecode, DisconnectReason } from 'baileys';

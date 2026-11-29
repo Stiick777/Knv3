@@ -36,11 +36,7 @@ export default {
   run: async ({ msg, sock, usedPrefix }) => {
     const chat = db.getChat(msg.chat);
 
-    if (chat.adminonly || !chat.economy) {
-      return msg.reply(
-        `ꕥ Los comandos de *Economía* están desactivados en este grupo.\n\nUn *administrador* puede activarlos con el comando:\n» *${usedPrefix}economy on*`
-      );
-    }
+
 
     if (gam.has(msg.sender)) {
       return msg.reply('⚠️ Ya tienes una trivia en curso. ¡Responde antes de iniciar otra!');

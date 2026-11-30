@@ -88,19 +88,8 @@ export default async (sock, msg) => {
   const isBotAdmins = msg.isGroup ? adminSet.has(botBase) : false;
   const isAdmins = msg.isGroup ? adminSet.has(senderBase) : false;
 
-const isKanOn = msg.command?.toLowerCase() === 'kan' &&
-  msg.args?.[0]?.toLowerCase() === 'on';
 
-if (chat?.isBanned && match && !isKanOn && !isOwner) {
-  const usedPrefix = match[0]?.[0] || '';
-  const commandText = msg.text.slice(usedPrefix.length).trim();
-  const command = commandText.split(/\s+/)[0];
 
-  if (command) {
-    await msg.reply(`ꕥ El bot *${settings.botname || 'Kan'}* está desactivado en este grupo.\n\n> ✎ Un *administrador* puede activarlo con el comando:\n> » *${usedPrefix}kan on*`);
-  }
-  return;
-}
   
   Promise.allSettled((global.cmdsExecute ?? []).filter(p => p.type === 'all').map(p => p.fn({ msg, sock, groupMetadata, participants, isAdmins, isBotAdmins, isOwner, __dirname: p.dirname }).catch(e => console.error(chalk.gray(`[ ✿ ] Error all-plugin ${p.key}: ${e.message}`)))));
 
@@ -127,10 +116,23 @@ if (chat?.isBanned && match && !isKanOn && !isOwner) {
     return [regex.exec(msg.text), regex];
   }) : typeof pluginPrefix === 'string' ? [[new RegExp(strRegex(pluginPrefix)).exec(msg.text), new RegExp(strRegex(pluginPrefix))]] : [[null, null]];
   let match = matchs.find(p => p[0]) || null;
+const botprimaryId = chat?.primaryBot;
 
+if (chat?.isBanned && match && !isOwner) {
+  const usedPrefix = match[0]?.[0] || '';
+  const commandText = msg.text.slice(usedPrefix.length).trim();
+  const command = commandText.split(/\s+/)[0].toLowerCase();
+  const args = commandText.split(/\s+/).slice(1);
+  const isKanOn = command === 'kan' && args[0]?.toLowerCase() === 'on';
+
+  if (!isKanOn) {
+    await msg.reply(`ꕥ El bot *${settings.namebot || 'Kan'}* está desactivado en este grupo.\n\n> ✎ Un *administrador* puede activarlo con el comando:\n> » *${usedPrefix}kan on*`);
+    return;
+  }
+}
 
   
-  const botprimaryId = chat?.primaryBot;
+  
   if (!botprimaryId || botprimaryId === botJid) {
     await Promise.allSettled((global.cmdsExecute ?? []).filter(p => p.type === 'before').map(p => p.fn({ msg, sock, match, groupMetadata, participants, isAdmins, isBotAdmins, isOwner, __dirname: p.dirname }).catch(e => console.error(chalk.gray(`[ ✿ ] Error before-plugin ${p.key}: ${e.message}`)))));
   }

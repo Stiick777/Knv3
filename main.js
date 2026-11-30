@@ -91,8 +91,14 @@ export default async (sock, msg) => {
 const isKanOn = msg.command?.toLowerCase() === 'kan' &&
   msg.args?.[0]?.toLowerCase() === 'on';
 
-if (chat?.isBanned && !isKanOn && !isOwner) {
-  await msg.reply(`ꕥ El bot *${settings.botname || 'Kan'}* está desactivado en este grupo.\n\n> ✎ Un *administrador* puede activarlo con el comando:\n> » *${settings.prefix?.[0] || '.'}kan on*`);
+if (chat?.isBanned && match && !isKanOn && !isOwner) {
+  const usedPrefix = match[0]?.[0] || '';
+  const commandText = msg.text.slice(usedPrefix.length).trim();
+  const command = commandText.split(/\s+/)[0];
+
+  if (command) {
+    await msg.reply(`ꕥ El bot *${settings.botname || 'Kan'}* está desactivado en este grupo.\n\n> ✎ Un *administrador* puede activarlo con el comando:\n> » *${usedPrefix}kan on*`);
+  }
   return;
 }
   

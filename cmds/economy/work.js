@@ -5,9 +5,7 @@ export default {
   description: 'Ganar coins trabajando.',
   run: async ({ msg, sock, usedPrefix, command, text }) => {
     const chat = db.getChat(msg.chat);
-    if (chat.adminonly || !chat.economy) {
-      return msg.reply(`ꕥ Los comandos de *Economía* están desactivados en este grupo.\n\nUn *administrador* puede activarlos con el comando:\n» *${usedPrefix}economy on*`);
-    }
+    
     const botId = sock.user.id.split(':')[0] + '@s.whatsapp.net';
     const settings = db.getSettings(botId);
     const monedas = settings.currency;

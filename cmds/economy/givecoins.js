@@ -9,9 +9,7 @@ export default {
     const botSettings = db.getSettings(botId);
     const monedas = botSettings.currency || 'coins';
     const chatData = db.getChat(chatId);
-    if (chatData.adminonly || !chatData.economy) {
-      return msg.reply(`ꕥ Los comandos de *Economía* están desactivados en este grupo.\n\nUn *administrador* puede activarlos con el comando:\n» *${usedPrefix}economy on*`);
-    }
+    
     const who = msg.quoted?.sender || msg.mentionedJid?.[0] || (args[1] ? (args[1].replace(/[@ .+-]/g, '') + '@s.whatsapp.net') : null);
     if (!who) {
       return msg.reply(`❀ Debes mencionar a quien quieras transferir *${monedas}*.\n> Ejemplo » *${usedPrefix + command} 25000 @mencion*`);

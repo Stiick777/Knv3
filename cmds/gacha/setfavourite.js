@@ -18,9 +18,7 @@ export default {
   description: 'Establecer tu claim favorito.',
   run: async ({ msg, args, usedPrefix, command }) => {
     const chat = db.getChat(msg.chat);    
-    if (chat.adminonly || !chat.gacha) {
-      return msg.reply(`ꕥ Los comandos de *Gacha* están desactivados en este grupo.\n\nUn *administrador* puede activarlos con el comando:\n» *${usedPrefix}gacha on*`);
-    }    
+    
     if (!args.length) {
       return msg.reply(`❀ Debes especificar un personaje.\n> Ejemplo » *${usedPrefix + command} Yuki Suou*`);
     }

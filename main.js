@@ -172,7 +172,7 @@ if (chat?.isBanned && match && !isOwner) {
   return;
   }*/
 
-  if (chat.adminonly && !isAdmins) return;
+  if (chat.adminonly && !isAdmins && !isOwner) return;
   const cmdData = global.comandos.get(command);
   if (!cmdData) {
     if (settings.prefix === 1) return;
@@ -182,7 +182,8 @@ if (chat?.isBanned && match && !isOwner) {
   if (cmdData.isOwner && !isOwner) {
   return msg.reply('❌ No tienes permiso para utilizar este comando.');
   }
-  if (cmdData.isAdmin && !isAdmins) return sock.reply(msg.chat, '《✧》 Este comando solo puede ser ejecutado por los Administradores del Grupo.', msg);
+  if (cmdData?.isAdmin && !isAdmins && !isOwner)
+  return sock.reply(msg.chat, '《✧》 Este comando solo puede ser ejecutado por los Administradores del Grupo.', msg);
   if (cmdData.botAdmin && !isBotAdmins) return sock.reply(msg.chat, '《✧》 Este comando solo puede ser ejecutado si el Socket es Administrador del Grupo.', msg);
   try {
     sock.sendPresenceUpdate('composing', msg.chat).catch(error =>

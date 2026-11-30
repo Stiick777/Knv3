@@ -30,6 +30,7 @@ function formatDate(date) {
   }
 
   return parsed.toLocaleString('es-CO', {
+    timeZone: 'America/Bogota',
     dateStyle: 'short',
     timeStyle: 'medium'
   });

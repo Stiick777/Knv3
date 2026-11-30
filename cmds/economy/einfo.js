@@ -21,9 +21,7 @@ export default {
     const chatId = msg.chat;
     const botId = sock.user.id.split(':')[0] + "@s.whatsapp.net";
     const chatData = db.getChat(chatId);
-    if (chatData.adminonly || !chatData.economy) {
-      return msg.reply(`ꕥ Los comandos de *Economía* están desactivados en este grupo.\n\nUn *administrador* puede activarlos con el comando:\n» *${usedPrefix}economy on*`);
-    }        
+            
     db.setCreate('chat_users', [chatId, msg.sender], 'lastcrime', 0);
     db.setCreate('chat_users', [chatId, msg.sender], 'lastmine', 0);
     db.setCreate('chat_users', [chatId, msg.sender], 'lastinvoke', 0);

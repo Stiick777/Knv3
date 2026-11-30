@@ -22,7 +22,7 @@ export default {
     try {
       await msg.react('🕒');
 
-      const api = `https://api.stellarwa.xyz/dl/tiktok?url=${encodeURIComponent(args[0])}&key=proyectsV2`;
+      const api = `https://api.alyacore.xyz/dl/tiktok?url=${encodeURIComponent(args[0])}&key=LUFFY-FIX67`;
 
       const res = await fetch(api);
 
@@ -60,16 +60,14 @@ export default {
       // 🎥 VIDEO
       //=========================
       if (r.type === 'video') {
-        const video = typeof r.dl === 'string' ? r.dl : null;
-
-        if (!video) {
+        if (typeof r.dl !== 'string' || !r.dl.startsWith('http')) {
           throw new Error('No se encontró el video');
         }
 
         await sock.sendMessage(
           msg.chat,
           {
-            video: { url: video },
+            video: { url: r.dl },
             mimetype: 'video/mp4',
             caption
           },
@@ -85,10 +83,8 @@ export default {
       //=========================
       if (r.type === 'image') {
         const images = Array.isArray(r.dl)
-          ? r.dl.filter(img => typeof img === 'string' && img.startsWith('http'))
-          : typeof r.dl === 'string'
-            ? [r.dl]
-            : [];
+          ? r.dl.filter(url => typeof url === 'string' && url.startsWith('http'))
+          : [];
 
         if (!images.length) {
           throw new Error('No se encontraron imágenes');

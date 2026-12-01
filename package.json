@@ -57,6 +57,6 @@
     "readline-sync": "^1.4.10",
     "syntax-error": "^1.4.0",
     "ws": "^8.18.3",
-    "yt-search": "^2.10.4"
+    "yt-search": "^2.13.1"
   }
 }

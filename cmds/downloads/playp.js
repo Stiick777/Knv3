@@ -43,14 +43,28 @@ export default {
 > Provided by Stiiven
 `.trim();
 
-      await sock.sendMessage(
-  msg.chat,
-  {
-    image: { url: video.thumbnail },
-    caption: texto1
-  },
-  { quoted: msg }
-);
+      
+try {
+  const thumbnailBuffer = await getThumbnailBuffer(video.thumbnail);
+
+  await sock.sendMessage(
+    msg.chat,
+    {
+      image: thumbnailBuffer,
+      caption: texto1,
+      mimetype: 'image/jpeg'
+    },
+    { quoted: msg }
+  );
+} catch (e) {
+  // Si falla la miniatura, se envía la información como texto.
+  await sock.sendMessage(
+    msg.chat,
+    { text: texto1 },
+    { quoted: msg }
+  );
+}
+
 
       const apiKey = 'LUFFY-FIX67';
 
@@ -326,6 +340,22 @@ function parseDuration(duration) {
 
   return parts.reduce((total, part) => total * 60 + part, 0);
 }
+
+async function getThumbnailBuffer(url) {
+  const res = await fetch(url, {
+    timeout: 15000,
+    headers: {
+      'User-Agent': 'Mozilla/5.0'
+    }
+  });
+
+  if (!res.ok) {
+    throw new Error(`Error obteniendo miniatura: HTTP ${res.status}`);
+  }
+
+  return Buffer.from(await res.arrayBuffer());
+}
+
 
 // =====================================================
 // FORMATO DE DURACIÓN

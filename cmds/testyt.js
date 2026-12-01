@@ -2,116 +2,44 @@
 import fetch from 'node-fetch';
 
 export default {
-  command: ['testyt'],
+  command: ['testyt2'],
   category: 'owner',
-  description: 'Diagnóstico de conexión y búsqueda de YouTube',
+  description: 'Prueba búsqueda directa en YouTube',
 
   run: async ({ msg, sock }) => {
     await msg.react('🕓');
 
-    const resultados = [];
-
-    // =========================================
-    // 1. VERSION DE NODE.JS
-    // =========================================
-
-    resultados.push(`📦 Node.js: ${process.version}`);
-
-    // =========================================
-    // 2. CONEXION CON YOUTUBE
-    // =========================================
-
     try {
-      const res = await fetch('https://www.youtube.com', {
+      const url = 'https://www.youtube.com/results?search_query=grupo+frontera';
+
+      const res = await fetch(url, {
         headers: {
-          'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/120.0.0.0 Safari/537.36'
+          'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36',
+          'Accept-Language': 'es-CO,es;q=0.9'
         },
-        timeout: 15000
+        timeout: 20000
       });
 
-      resultados.push(`🌐 YouTube: HTTP ${res.status}`);
-      resultados.push(
-        `📡 Conexión: ${res.ok ? 'Correcta' : 'Respuesta no satisfactoria'}`
-      );
+      const html = await res.text();
 
-      await res.arrayBuffer();
+      await sock.sendMessage(msg.chat, {
+        text: [
+          '🔍 *PRUEBA DIRECTA YOUTUBE*',
+          '',
+          `📡 HTTP: ${res.status}`,
+          `📦 HTML recibido: ${html.length} caracteres`,
+          `🎵 Contiene videoRenderer: ${html.includes('videoRenderer') ? 'Sí' : 'No'}`,
+          `🔎 Contiene grupo frontera: ${html.toLowerCase().includes('grupo frontera') ? 'Sí' : 'No'}`
+        ].join('\n')
+      }, { quoted: msg });
 
-    } catch (e) {
-      resultados.push(`❌ YouTube: ${e.message}`);
-    }
-
-    // =========================================
-    // 3. CONEXION CON ALYACORE
-    // =========================================
-
-    try {
-      const res = await fetch('https://api.alyacore.xyz', {
-        timeout: 15000
-      });
-
-      resultados.push(`🔌 AlyaCore: HTTP ${res.status}`);
-
-      await res.arrayBuffer();
+      await msg.react('✅');
 
     } catch (e) {
-      resultados.push(`❌ AlyaCore: ${e.message}`);
+      await msg.react('❌');
+      await sock.sendMessage(msg.chat, {
+        text: `❌ Error: ${e.message}`
+      }, { quoted: msg });
     }
-
-    // =========================================
-    // 4. BUSQUEDA REAL CON YTSEARCH.JS
-    // =========================================
-
-    try {
-      const { searchYouTube } = await import('ytsearch.js');
-
-      const result = await searchYouTube('grupo frontera', {
-        type: 'video',
-        limit: 10
-      });
-
-      const videos = result?.videos || [];
-
-      resultados.push(
-        `🔎 Búsqueda: ${videos.length} resultados`
-      );
-
-      if (videos.length > 0) {
-        const video = videos[0];
-
-        resultados.push(`🎵 Título: ${video.title || 'Sin título'}`);
-        resultados.push(`🔗 URL: ${video.url || 'Sin URL'}`);
-      } else {
-        resultados.push('⚠️ No se encontraron videos');
-      }
-
-    } catch (e) {
-      resultados.push(`❌ Error búsqueda: ${e.message}`);
-    }
-
-    // =========================================
-    // 5. ENVIAR RESULTADOS
-    // =========================================
-
-    const respuesta = `
-╭━━〔 🔍 TEST DE CONEXIÓN 〕━━╮
-
-${resultados.join('\n\n')}
-
-╰━━━━━━━━━━━━━━━━━━━━╯
-✰ 𝙺𝚊𝚗𝙱𝚘𝚝 ✰
-> Provided by Stiiven
-`.trim();
-
-    await sock.sendMessage(
-      msg.chat,
-      {
-        text: respuesta
-      },
-      {
-        quoted: msg
-      }
-    );
-
-    await msg.react('✅');
   }
 };

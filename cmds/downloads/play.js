@@ -1,9 +1,9 @@
-/*
+
 import fetch from 'node-fetch';
 import yts from 'yt-search';
 
 export default {
-  command: ['play'],
+  command: ['playp'],
   category: 'downloads',
   description: 'Descarga audio de YouTube',
 
@@ -203,4 +203,4 @@ function secondString(seconds) {
 
   return dDisplay + hDisplay + mDisplay + sDisplay;
 }
-*/
+

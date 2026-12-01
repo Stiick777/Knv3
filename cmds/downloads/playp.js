@@ -43,14 +43,14 @@ export default {
 > Provided by Stiiven
 `.trim();
 
-      await sock.sendFile(
-        msg.chat,
-        video.thumbnail,
-        'error.jpg',
-        texto1,
-        msg,
-        null
-      );
+      await sock.sendMessage(
+  msg.chat,
+  {
+    image: { url: video.thumbnail },
+    caption: texto1
+  },
+  { quoted: msg }
+);
 
       const apiKey = 'LUFFY-FIX67';
 

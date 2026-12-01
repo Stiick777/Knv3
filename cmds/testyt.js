@@ -66,7 +66,7 @@ export default {
 
       const result = await searchYouTube('grupo frontera', {
         type: 'video',
-        limit: 3
+        limit: 10
       });
 
       const videos = result?.videos || [];

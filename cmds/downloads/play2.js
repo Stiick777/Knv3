@@ -6,7 +6,7 @@ import path from 'path';
 import crypto from 'crypto';
 
 export default {
-  command: ['play2'],
+  command: ['playp2'],
   category: 'downloads',
   description: 'Descarga video de YouTube',
 

@@ -1,4 +1,6 @@
 
+import db from '#db';
+
 export default {
   command: [
     'gay', 'lesbiana', 'pajero', 'pajera',
@@ -9,44 +11,18 @@ export default {
   description: '',
 
   run: async ({ msg, sock, command, text }) => {
-    if (!text) {
-      return msg.reply('💜 Menciona a un Usuario.');
-    }
+    const chatId = msg.chat;
 
-    // Obtener el nombre del usuario mencionado
-    
-const mentions = msg.mentionedJid || [];
-let username = text.trim();
+    const who =
+      msg.mentionedJid?.[0] ||
+      msg.quoted?.sender ||
+      msg.sender;
 
-if (mentions.length > 0) {
-  const jid = mentions[0];
-  const cleanJid = jid.split('@')[0];
+    // Obtener el nombre desde la base de datos
+    const users = db.getUser(who);
 
-  try {
-    const metadata = await sock.groupMetadata(msg.chat);
-
-    const participant = metadata.participants.find(p =>
-      p.id === jid ||
-      p.jid === jid ||
-      p.lid === jid
-    );
-
-    username =
-      participant?.notify ||
-      participant?.name ||
-      participant?.verifiedName ||
-      participant?.pushName ||
-      cleanJid;
-  } catch {
-    username = cleanJid;
-  }
-}
-
-
-    // Evitar mostrar números de WhatsApp como nombre
-    if (/^\d+$/.test(username.replace(/\D/g, '')) && mentions.length > 0) {
-      username = msg.pushName || 'Usuario';
-    }
+    const username = users?.name || who.split('@')[0];
+    const displayName = username.toUpperCase();
 
     const percentages = Math.floor(Math.random() * 500);
     let emoji = '';
@@ -56,22 +32,22 @@ if (mentions.length > 0) {
       case 'gay':
         emoji = '🏳️‍🌈';
         if (percentages < 50) {
-          description = `💙 Los cálculos han arrojado que ${username.toUpperCase()} es *${percentages}%* Gay ${emoji}\n> ✰ Eso es bajo, ¡Tu eres Joto, no Gay!`;
+          description = `💙 Los calculos han arrojado que ${displayName} es *${percentages}%* Gay ${emoji}\n> ✰ Eso es bajo, ¡Tu eres Joto, no Gay!`;
         } else if (percentages > 100) {
-          description = `💜 Los cálculos han arrojado que ${username.toUpperCase()} es *${percentages}%* Gay ${emoji}\n> ✰ ¡Incluso más gay de lo que pensábamos!`;
+          description = `💜 Los calculos han arrojado que ${displayName} es *${percentages}%* Gay ${emoji}\n> ✰ ¡Incluso más gay de lo que pensábamos!`;
         } else {
-          description = `🖤 Los cálculos han arrojado que ${username.toUpperCase()} es *${percentages}%* Gay ${emoji}\n> ✰ Lo tuyo, lo tuyo es que eres Gay.`;
+          description = `🖤 Los calculos han arrojado que ${displayName} es *${percentages}%* Gay ${emoji}\n> ✰ Lo tuyo, lo tuyo es que eres Gay.`;
         }
         break;
 
       case 'lesbiana':
         emoji = '🏳️‍🌈';
         if (percentages < 50) {
-          description = `👻 Los cálculos han arrojado que ${username.toUpperCase()} es *${percentages}%* ${command} ${emoji}\n✰ Quizás necesites más películas románticas en tu vida.`;
+          description = `👻 Los cálculos han arrojado que ${displayName} es *${percentages}%* ${command} ${emoji}\n✰ Quizás necesites más películas románticas en tu vida.`;
         } else if (percentages > 100) {
-          description = `❣️ Los cálculos han arrojado que ${username.toUpperCase()} es *${percentages}%* ${command} ${emoji}\n> ✰ ¡Eso es un amor extremo por las Chicas!`;
+          description = `❣️ Los cálculos han arrojado que ${displayName} es *${percentages}%* ${command} ${emoji}\n> ✰ ¡Eso es un amor extremo por las Chicas!`;
         } else {
-          description = `💗 Los cálculos han arrojado que ${username.toUpperCase()} es *${percentages}%* ${command} ${emoji}\n> ✰ Mantén el amor floreciendo!`;
+          description = `💗 Los cálculos han arrojado que ${displayName} es *${percentages}%* ${command} ${emoji}\n> ✰ Mantén el amor floreciendo!`;
         }
         break;
 
@@ -79,11 +55,11 @@ if (mentions.length > 0) {
       case 'pajera':
         emoji = '😏💦';
         if (percentages < 50) {
-          description = `🧡 Los cálculos han arrojado que ${username.toUpperCase()} es *${percentages}%* ${command} ${emoji}\n> ✰ Tal vez necesites más hobbies!`;
+          description = `🧡 Los cálculos han arrojado que ${displayName} es *${percentages}%* ${command} ${emoji}\n> ✰ Tal vez necesites más hobbies!`;
         } else if (percentages > 100) {
-          description = `💕 Los cálculos han arrojado que ${username.toUpperCase()} es *${percentages}%* ${command} ${emoji}\n> ✰ Eso es una resistencia admirable!`;
+          description = `💕 Los cálculos han arrojado que ${displayName} es *${percentages}%* ${command} ${emoji}\n> ✰ Eso es una resistencia admirable!`;
         } else {
-          description = `💞 Los cálculos han arrojado que ${username.toUpperCase()} es *${percentages}%* ${command} ${emoji}\n> ✰ Mantén el buen trabajo (en solitario).`;
+          description = `💞 Los cálculos han arrojado que ${displayName} es *${percentages}%* ${command} ${emoji}\n> ✰ Mantén el buen trabajo (en solitario).`;
         }
         break;
 
@@ -91,11 +67,11 @@ if (mentions.length > 0) {
       case 'puta':
         emoji = '🔥🥵';
         if (percentages < 50) {
-          description = `😼 Los cálculos han arrojado que ${username.toUpperCase()} es *${percentages}%* ${command} ${emoji}\n> ✧ ¡Más suerte en tu próxima conquista!`;
+          description = `😼 Los cálculos han arrojado que ${displayName} es *${percentages}%* ${command} ${emoji}\n> ✧ ¡Más suerte en tu próxima conquista!`;
         } else if (percentages > 100) {
-          description = `😻 Los cálculos han arrojado que ${username.toUpperCase()} es *${percentages}%* ${command}. ${emoji}\n> ✰ ¡Estás en llamas!`;
+          description = `😻 Los cálculos han arrojado que ${displayName} es *${percentages}%* ${command}. ${emoji}\n> ✰ ¡Estás en llamas!`;
         } else {
-          description = `😺 Los cálculos han arrojado que ${username.toUpperCase()} es *${percentages}%* ${command} ${emoji}\n> ✰ Mantén ese encanto ardiente!`;
+          description = `😺 Los cálculos han arrojado que ${displayName} es *${percentages}%* ${command} ${emoji}\n> ✰ Mantén ese encanto ardiente!`;
         }
         break;
 
@@ -103,22 +79,22 @@ if (mentions.length > 0) {
       case 'manca':
         emoji = '💩';
         if (percentages < 50) {
-          description = `🌟 Los cálculos han arrojado que ${username.toUpperCase()} es *${percentages}%* ${command} ${emoji}\n> ✰ ¡No eres el único en ese club!`;
+          description = `🌟 Los cálculos han arrojado que ${displayName} es *${percentages}%* ${command} ${emoji}\n> ✰ ¡No eres el único en ese club!`;
         } else if (percentages > 100) {
-          description = `💌 Los cálculos han arrojado que ${username.toUpperCase()} es *${percentages}%* ${command} ${emoji}\n> ✰ ¡Tienes un talento muy especial!`;
+          description = `💌 Los cálculos han arrojado que ${displayName} es *${percentages}%* ${command} ${emoji}\n> ✰ ¡Tienes un talento muy especial!`;
         } else {
-          description = `🥷 Los cálculos han arrojado que ${username.toUpperCase()} es *${percentages}%* ${command} ${emoji}\n> ✰ Mantén esa actitud valiente!`;
+          description = `🥷 Los cálculos han arrojado que ${displayName} es *${percentages}%* ${command} ${emoji}\n> ✰ Mantén esa actitud valiente!`;
         }
         break;
 
       case 'rata':
         emoji = '🐁';
         if (percentages < 50) {
-          description = `💥 Los cálculos han arrojado que ${username.toUpperCase()} es *${percentages}%* ${command} ${emoji}\n> ✰ Nada de malo en disfrutar del queso!`;
+          description = `💥 Los cálculos han arrojado que ${displayName} es *${percentages}%* ${command} ${emoji}\n> ✰ Nada de malo en disfrutar del queso!`;
         } else if (percentages > 100) {
-          description = `💖 Los cálculos han arrojado que ${username.toUpperCase()} es *${percentages}%* ${command} ${emoji}\n> ✰ Un auténtico ratón de lujo!`;
+          description = `💖 Los cálculos han arrojado que ${displayName} es *${percentages}%* ${command} ${emoji}\n> ✰ Un auténtico ratón de lujo!`;
         } else {
-          description = `👑 Los cálculos han arrojado que ${username.toUpperCase()} es *${percentages}%* ${command} ${emoji}\n> ✰ Come queso con responsabilidad!`;
+          description = `👑 Los cálculos han arrojado que ${displayName} es *${percentages}%* ${command} ${emoji}\n> ✰ Come queso con responsabilidad!`;
         }
         break;
 
@@ -126,11 +102,11 @@ if (mentions.length > 0) {
       case 'prostituta':
         emoji = '🫦👅';
         if (percentages < 50) {
-          description = `❀ Los cálculos han arrojado que ${username.toUpperCase()} es *${percentages}%* ${command} ${emoji}\n> ✰ El mercado está en auge!`;
+          description = `❀ Los cálculos han arrojado que ${displayName} es *${percentages}%* ${command} ${emoji}\n> ✰ El mercado está en auge!`;
         } else if (percentages > 100) {
-          description = `💖 Los cálculos han arrojado que ${username.toUpperCase()} es *${percentages}%* ${command} ${emoji}\n> ✰ Un/a verdadero/a profesional!`;
+          description = `💖 Los cálculos han arrojado que ${displayName} es *${percentages}%* ${command} ${emoji}\n> ✰ Un/a verdadero/a profesional!`;
         } else {
-          description = `✨️ Los cálculos han arrojado que ${username.toUpperCase()} es *${percentages}%* ${command} ${emoji}\n> ✰ Siempre es hora de negocios!`;
+          description = `✨️ Los cálculos han arrojado que ${displayName} es *${percentages}%* ${command} ${emoji}\n> ✰ Siempre es hora de negocios!`;
         }
         break;
 
@@ -144,7 +120,9 @@ if (mentions.length > 0) {
       '¡Sorpresa!'
     ];
 
-    const response = responses[Math.floor(Math.random() * responses.length)];
+    const response = responses[
+      Math.floor(Math.random() * responses.length)
+    ];
 
     const cal = `💫 *CALCULADORA*
 
@@ -160,29 +138,39 @@ ${description}
       '《 ████████████》100%'
     ];
 
+    const mentions = msg.mentionedJid || [];
+
     const { key } = await sock.sendMessage(
-      msg.chat,
+      chatId,
       {
         text: '🤍 ¡Calculando Porcentaje!',
         mentions
       },
-      { quoted: msg }
+      {
+        quoted: msg
+      }
     );
 
     for (const progress of hawemod) {
       await new Promise(resolve => setTimeout(resolve, 1000));
 
-      await sock.sendMessage(msg.chat, {
-        text: progress,
-        edit: key,
-        mentions
-      });
+      await sock.sendMessage(
+        chatId,
+        {
+          text: progress,
+          edit: key,
+          mentions
+        }
+      );
     }
 
-    await sock.sendMessage(msg.chat, {
-      text: cal,
-      edit: key,
-      mentions
-    });
+    await sock.sendMessage(
+      chatId,
+      {
+        text: cal,
+        edit: key,
+        mentions
+      }
+    );
   }
 };

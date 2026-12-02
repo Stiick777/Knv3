@@ -14,29 +14,34 @@ export default {
     }
 
     // Obtener el nombre del usuario mencionado
-    const mentions = msg.mentionedJid || [];
-    let username = text.trim();
+    
+const mentions = msg.mentionedJid || [];
+let username = text.trim();
 
-    if (mentions.length > 0) {
-      const jid = mentions[0];
+if (mentions.length > 0) {
+  const jid = mentions[0];
+  const cleanJid = jid.split('@')[0];
 
-      try {
-        const contact = await sock.onWhatsApp(jid);
-        const participant = msg.isGroup
-          ? msg.participants?.find(p => p.id === jid || p.jid === jid)
-          : null;
+  try {
+    const metadata = await sock.groupMetadata(msg.chat);
 
-        username =
-          participant?.notify ||
-          participant?.name ||
-          participant?.pushName ||
-          contact?.[0]?.name ||
-          msg.pushName ||
-          username;
-      } catch {
-        username = msg.pushName || username;
-      }
-    }
+    const participant = metadata.participants.find(p =>
+      p.id === jid ||
+      p.jid === jid ||
+      p.lid === jid
+    );
+
+    username =
+      participant?.notify ||
+      participant?.name ||
+      participant?.verifiedName ||
+      participant?.pushName ||
+      cleanJid;
+  } catch {
+    username = cleanJid;
+  }
+}
+
 
     // Evitar mostrar números de WhatsApp como nombre
     if (/^\d+$/.test(username.replace(/\D/g, '')) && mentions.length > 0) {

@@ -23,7 +23,7 @@ installStickerAudioPatch();
 
 const TEMP = './tmp';
 const MAX_SECONDS = 25;
-const MAX_STICKER_SIZE = 500 * 1024;
+const MAX_STICKER_SIZE = 1.5 * 1024 * 1024;
 const AUDIO_MIME = 'audio/ogg; codecs=opus';
 
 fs.mkdirSync(TEMP, { recursive: true });

@@ -26,9 +26,9 @@ export default {
     const name = (db.getUser(who))?.name || who.split('@')[0];
     const lastCmd = target.lastCmd || 0;
     const tiempoInactivo = Date.now() - lastCmd;    
-    if (tiempoInactivo < 3600000) {
+   /* if (tiempoInactivo < 3600000) {
       return sock.reply(msg.chat, `ꕥ Solo puedes robarle *${currency}* a un usuario si estuvo más de 1 hora inactivo.`, msg);
-    }
+    }*/
     const chance = Math.random();
     if (chance < 0.3) {
       let loss = Math.floor(Math.random() * (5000 - 2000 + 1)) + 2000;
